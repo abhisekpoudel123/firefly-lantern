@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.abhisekpoudel123.fireflylantern",
+      "sha256_cert_fingerprints": [
+        "F9:17:78:25:AA:43:85:DB:C2:75:58:E3:E9:8A:96:CB:D5:90:D6:D3:B8:34:00:D8:EC:04:9A:F5:0F:A6:69:8E"
+      ]
+    }
+  }
+]
