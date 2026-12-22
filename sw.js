@@ -1,6 +1,6 @@
 // Offline support for Firefly Lantern.
 // Bump VERSION whenever you change any file, so players get the update.
-const VERSION = 'firefly-lantern-v1';
+const VERSION = 'firefly-lantern-v2';
 const FILES = [
   './',
   'index.html',
