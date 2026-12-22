@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Firefly Lantern</title>
+<meta name="claude:search" content="Firefly Lantern is an original arcade game played in the browser. You steer a glowing paper lantern over a moonlit river town, gather fireflies into a trailing chain and carry them home to a glass jar while swooping owls try to break the chain. Longer chains score far more, so it is a risk-and-reward collecting game in the spirit of snake and arcade dodgers.">
+<meta name="theme-color" content="#0b1230">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1230;--deep:#070b1f;--ink:#f4ead2;--dim:#a9b0d0;--amber:#ffb547;--red:#e8553a;--line:#243063}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#1b2756 0%,var(--bg) 55%,var(--deep) 100%);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+main{max-width:1040px;margin:0 auto;padding:20px 16px 32px}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;margin-bottom:14px}
+h1{font:600 clamp(32px,6vw,48px)/1.05 Fredoka,system-ui,sans-serif;margin:0;color:var(--amber)}
+header p{margin:0;color:var(--dim);max-width:52ch}
+.frame{position:relative;border-radius:22px;padding:10px;background:linear-gradient(#3a2a1f,#22170f);box-shadow:0 0 0 2px #5a4030 inset,0 20px 60px #0009}
+.hud{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:4px 10px 10px;font:600 17px Fredoka,sans-serif;color:var(--ink)}
+.hud b{color:var(--amber);font-weight:600}
+.hud .lives{display:flex;gap:6px;margin-inline-start:auto}
+.hud .lives i{width:14px;height:18px;border-radius:6px;background:var(--red);box-shadow:0 0 10px var(--amber)}
+.hud .lives i.off{background:#3b2c26;box-shadow:none}
+.stage{position:relative;border-radius:14px;overflow:hidden;background:#060a1c}
+canvas{display:block;width:100%;aspect-ratio:16/10;touch-action:none;cursor:none}
+.ov{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:#070b1fcc;overflow:auto}
+@media(max-width:760px){.ov{position:static;inset:auto;background:#070b1f;padding:20px 14px 24px}.ov:not([hidden])~.ov{display:none}.stage:has(.ov:not([hidden])) canvas{display:none}}
+.ov[hidden]{display:none}
+.card{max-width:440px}
+.card h2{font:600 clamp(28px,5vw,40px)/1.05 Fredoka,sans-serif;margin:0 0 10px;color:var(--amber)}
+.card p{margin:0 0 14px;color:var(--ink)}
+.card ul{list-style:none;padding:0;margin:0 0 18px;color:var(--dim);font-size:15px}
+.card li{margin:4px 0}
+.big{font:600 52px/1 Fredoka,sans-serif;color:var(--ink);margin:6px 0 4px}
+button{font:600 18px Fredoka,sans-serif;min-height:48px;padding:0 28px;border:0;border-radius:999px;background:var(--amber);color:#2a1606;cursor:pointer;box-shadow:0 0 24px #ffb54766}
+button:hover{background:#ffc66e}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+.small{font-size:14px;color:var(--dim);margin:8px 0 6px;min-height:1em}
+.tag{display:inline-block;font:600 14px Fredoka,sans-serif;color:#2a1606;background:var(--amber);border-radius:999px;padding:2px 10px;margin-bottom:8px}
+.ghost{background:transparent;color:var(--ink);box-shadow:0 0 0 2px var(--line) inset}
+.ghost:hover{background:#ffffff14}
+footer{margin-top:14px;color:var(--dim);font-size:14px;display:flex;flex-wrap:wrap;gap:6px 18px}
+kbd{font:700 13px Nunito,sans-serif;padding:1px 6px;border-radius:5px;background:#1b2550;color:var(--ink)}
+/* As an installed app on a phone held sideways: fill the screen with the game */
+@media (display-mode:fullscreen),(display-mode:standalone),(max-height:520px){
+  header,footer{display:none}
+  main{padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) 6px max(6px,env(safe-area-inset-left));max-width:none}
+  .frame{padding:6px;border-radius:14px;max-width:calc((100svh - 64px) * 1.6 + 12px);margin:0 auto}
+  .hud{padding:0 8px 6px;font-size:15px}
+}
+.rotate{display:none}
+@media (display-mode:fullscreen) and (orientation:portrait),(display-mode:standalone) and (orientation:portrait){
+  .rotate{display:grid;position:fixed;inset:0;z-index:9;place-items:center;text-align:center;padding:24px;background:var(--bg);font:600 22px Fredoka,sans-serif;color:var(--amber)}
+}
+</style>
+</head>
+<body>
+<div class="rotate">Turn your phone sideways to play</div>
+<main>
+<header>
+<h1>Firefly Lantern</h1>
+<p>Gather fireflies into a glowing chain and bring them home to the jar. The longer the chain, the bigger the score, but owls are hunting it.</p>
+</header>
+
+<div class="frame">
+<div class="hud" aria-live="polite">
+<span>Score <b id="score">0</b></span>
+<span>Chain <b id="chain">0</b></span>
+<span>Best <b id="best">0</b></span>
+<span class="lives" id="lives" aria-label="Lives"></span>
+</div>
+<div class="stage">
+<canvas id="c" width="960" height="600" aria-label="Game area"></canvas>
+
+<div class="ov" id="start">
+<div class="card">
+<h2>Light the night</h2>
+<p>Steer your lantern with the mouse, your finger, or the arrow keys.</p>
+<ul>
+<li>Touch a firefly to add it to your chain, but they dart away from your light</li>
+<li>Fly into the jar to bank the chain: 5 fireflies score 15, 10 score 55</li>
+<li>Owls cost you a life if they hit your lantern, and cut your chain if they cross it</li>
+<li>Owls aim where you're heading, and they get faster every second</li>
+<li>Bank 15 or more at once to win back a life</li>
+</ul>
+<div class="btns"><button id="play">Play</button><button class="ghost" id="daily">Daily night</button></div>
+<p class="small" id="dailyNote">Everyone gets the same fireflies and owls today. Compare scores with friends.</p>
+</div>
+</div>
+
+<div class="ov" id="pause" hidden>
+<div class="card">
+<h2>Paused</h2>
+<div class="btns"><button id="resume">Resume</button><button class="ghost" id="quit">Restart</button></div>
+</div>
+</div>
+
+<div class="ov" id="over" hidden>
+<div class="card">
+<h2 id="overTitle">The lantern went out</h2>
+<div class="big" id="final">0</div>
+<p id="overNote">Best chain banked: 0</p>
+<div class="btns"><button id="share">Share my score</button><button class="ghost" id="replay">Watch best chain</button></div>
+<p class="small" id="shareNote" aria-live="polite"></p>
+<div class="btns"><button class="ghost" id="again">Play again</button><button class="ghost" id="menu">Menu</button></div>
+</div>
+</div>
+</div>
+</div>
+
+<footer>
+<span><kbd>Arrows</kbd> or <kbd>WASD</kbd> to move</span>
+<span><kbd>P</kbd> or <kbd>Esc</kbd> to pause</span>
+<span><kbd>M</kbd> to mute</span>
+</footer>
+</main>
+
+<script>
+{
+const W=960,H=600,TAU=Math.PI*2;
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const JAR={x:W/2,y:H-62,w:74,h:84};
+
+let bg=null,glow=null,bigGlow=null,k=1;
+let state='start',muted=false,ac=null;
+let P,trail,flies,owls,parts,pops,warn;
+let score=0,lives=3,best=0,bestChain=0,time=0,owlClock=2.5,shake=0,jarGlow=0;
+const keys={};
+
+/* Put your game's public web address here once it's hosted, so shared scores link to it. */
+const GAME_URL='https://abhisekpoudel123.github.io/firefly-lantern/';
+
+/* ---------- randomness: seeded for the daily night ---------- */
+function seeded(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let fr=Math.random,or=Math.random,daily=false;
+const now=new Date(),pad=n=>String(n).padStart(2,'0');
+const TODAY=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+const DAY_NO=Math.max(1,Math.round((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(2026,11,22))/864e5)+1);
+const dayKey='ffl-daily-'+TODAY;
+const dayHash=[...TODAY].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619),2166136261);
+let dailyBest=0;
+
+/* ---------- replay of the best chain ---------- */
+let rec=[],recClock=0,bestReplay=null,replay=null;
+
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+best=+store.get('ffl-best')||0;dailyBest=+store.get(dayKey)||0;
+
+/* ---------- sprites ---------- */
+function sprite(r,inner,outer){
+  const c=document.createElement('canvas');c.width=c.height=r*2*k;
+  const s=c.getContext('2d'),gr=s.createRadialGradient(r*k,r*k,0,r*k,r*k,r*k);
+  gr.addColorStop(0,inner);gr.addColorStop(.25,outer);gr.addColorStop(1,'rgba(0,0,0,0)');
+  s.fillStyle=gr;s.fillRect(0,0,c.width,c.height);return c;
+}
+
+function drawBg(){
+  const c=document.createElement('canvas');c.width=W*k;c.height=H*k;
+  const s=c.getContext('2d');s.scale(k,k);
+  let gr=s.createLinearGradient(0,0,0,H);
+  gr.addColorStop(0,'#0a1033');gr.addColorStop(.55,'#1a2560');gr.addColorStop(1,'#0c1435');
+  s.fillStyle=gr;s.fillRect(0,0,W,H);
+  // stars
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let i=0;i<140;i++){s.fillStyle=`rgba(255,248,220,${.2+rnd()*.6})`;s.fillRect(rnd()*W,rnd()*H*.6,rnd()<.1?2:1,rnd()<.1?2:1)}
+  // moon
+  s.fillStyle='rgba(255,236,190,.12)';s.beginPath();s.arc(780,110,70,0,TAU);s.fill();
+  s.fillStyle='#fbefcf';s.beginPath();s.arc(780,110,40,0,TAU);s.fill();
+  s.fillStyle='#e9dcb6';[[768,100,7],[792,122,5],[786,96,3]].forEach(([a,b,r])=>{s.beginPath();s.arc(a,b,r,0,TAU);s.fill()});
+  // far hills
+  s.fillStyle='#16204d';s.beginPath();s.moveTo(0,380);
+  for(let x=0;x<=W;x+=40)s.lineTo(x,360-Math.sin(x/130)*30-Math.sin(x/47)*8);
+  s.lineTo(W,H);s.lineTo(0,H);s.fill();
+  // town silhouette
+  s.fillStyle='#0d1538';
+  const houses=[[20,60,70],[95,48,95],[150,70,60],[230,52,110],[290,40,80],[340,66,70],[560,60,85],[625,44,120],[680,72,65],[760,50,100],[815,62,75],[880,56,90]];
+  houses.forEach(([hx,hw,hh])=>{
+    const base=440;s.fillRect(hx,base-hh,hw,hh);
+    s.beginPath();s.moveTo(hx-6,base-hh);s.lineTo(hx+hw/2,base-hh-26);s.lineTo(hx+hw+6,base-hh);s.fill();
+  });
+  // pagoda tower
+  s.beginPath();for(let i=0;i<4;i++){const y=440-40-i*34,w=70-i*12;s.moveTo(470-w,y);s.lineTo(470+w,y);s.lineTo(470+w-14,y-16);s.lineTo(470-w+14,y-16);}s.fill();
+  s.fillRect(458,312,24,128);
+  // lit windows
+  s.fillStyle='#ffc565';
+  houses.forEach(([hx,hw,hh],i)=>{if(i%2===0){s.fillRect(hx+hw*.3,440-hh*.6,8,10)}if(i%3===1){s.fillRect(hx+hw*.6,440-hh*.4,8,10)}});
+  s.fillRect(466,360,8,10);
+  // riverbank
+  s.fillStyle='#0a1130';s.fillRect(0,440,W,14);
+  // river
+  gr=s.createLinearGradient(0,454,0,H);gr.addColorStop(0,'#14205a');gr.addColorStop(1,'#08102c');
+  s.fillStyle=gr;s.fillRect(0,454,W,H-454);
+  s.fillStyle='rgba(251,239,207,.25)';
+  for(let i=0;i<9;i++){const w=60-i*5;s.fillRect(780-w/2+Math.sin(i)*8,466+i*13,w,3)}
+  s.fillStyle='rgba(255,197,101,.18)';
+  houses.forEach(([hx,hw],i)=>{if(i%2===0)s.fillRect(hx+hw*.3-4,470+(i%3)*10,16,2)});
+  return c;
+}
+
+function fit(){
+  const r=cv.getBoundingClientRect();
+  k=Math.min(2,(devicePixelRatio||1))*r.width/W;if(!k)k=1;
+  cv.width=Math.round(W*k);cv.height=Math.round(H*k);
+  bg=drawBg();glow=sprite(26,'rgba(255,255,200,1)','rgba(214,255,90,.55)');bigGlow=sprite(90,'rgba(255,220,150,.9)','rgba(255,170,60,.25)');
+}
+const ro=new ResizeObserver(fit);ro.observe(cv);
+
+/* ---------- sound ---------- */
+function beep(f,d=.08,type='sine',v=.08){
+  if(muted)return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;
+    o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.5,t+d);
+    a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d);
+  }catch(e){}
+}
+
+/* ---------- game ---------- */
+function reset(){
+  P={x:W/2,y:H/2,tx:W/2,ty:H/2,vx:0,vy:0,inv:1.5,sway:0};
+  trail=[];flies=[];owls=[];parts=[];pops=[];warn=[];
+  score=0;lives=3;time=0;owlClock=3;shake=0;bestChain=0;jarGlow=0;
+  rec=[];recClock=0;bestReplay=null;replay=null;
+  // the daily night gives everyone the same fireflies and owls
+  if(daily){fr=seeded(dayHash);or=seeded(dayHash^0x5bd1e995)}else{fr=Math.random;or=Math.random}
+  for(let i=0;i<7;i++)spawnFly();
+  hud();
+}
+
+function spawnFly(x,y,vx=0,vy=0){
+  if(x===undefined){
+    do{x=40+fr()*(W-80);y=40+fr()*(H*.68)}while(Math.hypot(x-P.x,y-P.y)<120);
+  }
+  flies.push({x,y,vx,vy,ph:fr()*TAU,free:vx||vy?0.6:0});
+}
+
+function spawnOwl(){
+  const left=or()<.5,y=40+or()*(H*.55);
+  const x=left?-60:W+60;
+  const sp=230+Math.min(320,time*4.5);
+  // aim where the lantern will be when the owl arrives
+  const eta=(Math.hypot(P.x-x,P.y-y)/sp)+.7;
+  const tx=Math.max(30,Math.min(W-30,P.x+P.vx*eta*.6)),ty=Math.max(30,Math.min(H-30,P.y+P.vy*eta*.6));
+  const d=Math.hypot(tx-x,ty-y)||1;
+  warn.push({x:left?14:W-14,y,t:.7,owl:{x,y,vx:(tx-x)/d*sp,vy:(ty-y)/d*sp,flap:or()*TAU,dir:left?1:-1}});
+}
+
+function scatter(from){
+  const lost=trail.splice(from);
+  lost.forEach(f=>{const a=Math.random()*TAU,s=120+Math.random()*120;spawnFly(f.x,f.y,Math.cos(a)*s,Math.sin(a)*s)});
+  return lost.length;
+}
+
+function burst(x,y,n,col){
+  if(calm)n=Math.ceil(n/3);
+  for(let i=0;i<n;i++){const a=Math.random()*TAU,s=40+Math.random()*160;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.6+Math.random()*.5,col})}
+}
+
+function pop(x,y,txt){pops.push({x,y,txt,t:1.2})}
+
+function hit(){
+  lives--;P.inv=1.3;shake=calm?0:12;
+  burst(P.x,P.y,30,'#ff8a5c');beep(140,.3,'sawtooth',.1);
+  scatter(0);hud();
+  if(lives<=0)end();
+}
+
+function bank(){
+  const n=trail.length;if(!n)return;
+  const pts=n*(n+1)/2;score+=pts;
+  if(n>bestChain){record();bestReplay={frames:rec.slice(),n,pts}}
+  bestChain=Math.max(bestChain,n);
+  trail.forEach(f=>burst(f.x,f.y,3,'#e6ff7a'));
+  trail=[];jarGlow=1;
+  pop(JAR.x,JAR.y-70,'+'+pts);
+  [523,659,784,1046].slice(0,Math.min(4,1+Math.floor(n/4))).forEach((f,i)=>setTimeout(()=>beep(f,.12,'triangle',.07),i*70));
+  if(n>=15&&lives<3){lives++;pop(JAR.x,JAR.y-100,'+1 life')}
+  while(flies.length<7+Math.floor(time/25))spawnFly();
+  hud();
+}
+
+// keep the last 6 seconds of the lantern and its chain, 30 frames a second
+function record(){
+  rec.push({x:P.x,y:P.y,s:P.sway,t:trail.map(f=>[f.x,f.y])});
+  if(rec.length>180)rec.shift();
+}
+
+function update(dt){
+  time+=dt;
+  recClock+=dt;if(recClock>=1/30){recClock%=1/30;record()}
+  // input
+  let kx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),ky=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
+  if(kx||ky){const l=Math.hypot(kx,ky);P.tx=Math.max(20,Math.min(W-20,P.x+kx/l*80));P.ty=Math.max(20,Math.min(H-20,P.y+ky/l*80))}
+  const dx=P.tx-P.x,dy=P.ty-P.y,d=Math.hypot(dx,dy),max=430*dt;
+  const step=Math.min(d,Math.max(max*.15,d*8*dt),max);
+  const ox=P.x,oy=P.y;
+  if(d>0.5){P.x+=dx/d*step;P.y+=dy/d*step}
+  P.vx=P.vx*.8+(P.x-ox)/dt*.2;P.vy=P.vy*.8+(P.y-oy)/dt*.2;
+  P.sway=Math.max(-.5,Math.min(.5,(dx/30)));
+  P.inv=Math.max(0,P.inv-dt);
+
+  // trail follows
+  let lead={x:P.x,y:P.y+14};
+  trail.forEach((f,i)=>{
+    const ex=f.x-lead.x,ey=f.y-lead.y,ed=Math.hypot(ex,ey)||1,gap=i?17:26;
+    if(ed>gap){f.x=lead.x+ex/ed*gap;f.y=lead.y+ey/ed*gap}
+    f.ph+=dt*6;lead=f;
+  });
+
+  // free flies
+  for(let i=flies.length-1;i>=0;i--){
+    const f=flies[i];f.ph+=dt*3;f.free=Math.max(0,f.free-dt);
+    f.vx+=Math.cos(f.ph*.7+i)*30*dt;f.vy+=Math.sin(f.ph*.9+i*2)*30*dt;
+    f.vx*=1-1.6*dt;f.vy*=1-1.6*dt;
+    f.x+=f.vx*dt;f.y+=f.vy*dt;
+    // fireflies are skittish: they dart away from the lantern
+    const fx=f.x-P.x,fy=f.y-P.y,fd=Math.hypot(fx,fy);
+    if(fd<110&&fd>0){const push=(110-fd)*6*dt;f.vx+=fx/fd*push;f.vy+=fy/fd*push}
+    if(f.x<20)f.vx+=80*dt;if(f.x>W-20)f.vx-=80*dt;if(f.y<20)f.vy+=80*dt;if(f.y>H*.74)f.vy-=80*dt;
+    if(!f.free&&Math.hypot(f.x-P.x,f.y-P.y)<30){
+      flies.splice(i,1);trail.push({x:f.x,y:f.y,ph:f.ph});
+      beep(880+trail.length*30,.06,'sine',.05);burst(f.x,f.y,5,'#e6ff7a');
+      if(flies.length<6+Math.floor(time/25))spawnFly();
+      hud();
+    }
+  }
+  if(flies.length<4)spawnFly();
+
+  // owls
+  owlClock-=dt;
+  if(owlClock<=0){spawnOwl();if(time>20&&or()<.5)spawnOwl();if(time>60&&or()<.35)spawnOwl();owlClock=Math.max(.55,2.2-time*.035)+or()*.5}
+  for(let i=warn.length-1;i>=0;i--){warn[i].t-=dt;if(warn[i].t<=0){owls.push(warn[i].owl);warn.splice(i,1);beep(300,.15,'square',.03)}}
+  for(let i=owls.length-1;i>=0;i--){
+    const o=owls[i];o.flap+=dt*12;o.x+=o.vx*dt;o.y+=o.vy*dt+Math.sin(o.flap*.25)*40*dt;
+    if(o.x<-120||o.x>W+120||o.y<-120||o.y>H+120){owls.splice(i,1);continue}
+    if(P.inv<=0&&Math.hypot(o.x-P.x,o.y-P.y)<36){hit();if(state!=='play')return}
+    for(let j=0;j<trail.length;j++){
+      if(Math.hypot(o.x-trail[j].x,o.y-trail[j].y)<26){
+        const n=scatter(j);if(n){pop(o.x,o.y-30,'-'+n);beep(200,.2,'sawtooth',.06);shake=calm?0:5}
+        break;
+      }
+    }
+  }
+
+  // jar
+  if(Math.abs(P.x-JAR.x)<JAR.w/2+6&&P.y>JAR.y-JAR.h/2-10)bank();
+  jarGlow=Math.max(0,jarGlow-dt*.8);
+
+  // fx
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=1-2*dt;p.vy*=1-2*dt;if(p.t<=0)parts.splice(i,1)}
+  for(let i=pops.length-1;i>=0;i--){pops[i].t-=dt;pops[i].y-=30*dt;if(pops[i].t<=0)pops.splice(i,1)}
+  shake=Math.max(0,shake-dt*30);
+}
+
+/* ---------- drawing ---------- */
+function fly(f,s=1){
+  const a=.55+.45*Math.sin(f.ph*2);
+  g.globalAlpha=a*s;g.drawImage(glow,f.x-26,f.y-26,52,52);
+  g.globalAlpha=1;g.fillStyle='#fbffd0';g.beginPath();g.arc(f.x,f.y,2.6,0,TAU);g.fill();
+}
+
+function drawOwl(o){
+  g.save();g.translate(o.x,o.y);g.scale(o.dir,1);
+  const w=Math.sin(o.flap)*.9;
+  g.fillStyle='#3d3052';
+  [-1,1].forEach(sd=>{g.save();g.scale(sd,1);g.rotate(-w*.6);g.beginPath();g.moveTo(8,-4);g.quadraticCurveTo(40,-30+w*14,58,4+w*10);g.quadraticCurveTo(34,4,10,10);g.fill();g.restore()});
+  g.fillStyle='#57476e';g.beginPath();g.ellipse(0,0,19,23,0,0,TAU);g.fill();
+  g.fillStyle='#8a78a3';g.beginPath();g.ellipse(0,6,11,14,0,0,TAU);g.fill();
+  g.fillStyle='#57476e';g.beginPath();g.moveTo(-16,-14);g.lineTo(-11,-28);g.lineTo(-5,-17);g.moveTo(16,-14);g.lineTo(11,-28);g.lineTo(5,-17);g.fill();
+  g.fillStyle='#ffcf3d';[-7,7].forEach(ex=>{g.beginPath();g.arc(ex,-8,5.5,0,TAU);g.fill()});
+  g.fillStyle='#1a0f05';[-7,7].forEach(ex=>{g.beginPath();g.arc(ex+1.5,-8,2.6,0,TAU);g.fill()});
+  g.fillStyle='#e8913a';g.beginPath();g.moveTo(-3,-3);g.lineTo(3,-3);g.lineTo(0,3);g.fill();
+  g.restore();
+}
+
+function drawLantern(){
+  const blink=P.inv>0&&Math.floor(P.inv*10)%2===0;
+  g.globalAlpha=.9;g.drawImage(bigGlow,P.x-90,P.y-90,180,180);g.globalAlpha=1;
+  if(blink)return;
+  g.save();g.translate(P.x,P.y);g.rotate(P.sway*.5);
+  g.strokeStyle='#2a1a10';g.lineWidth=2;g.beginPath();g.moveTo(0,-30);g.lineTo(0,-20);g.stroke();
+  g.fillStyle='#2a1a10';g.fillRect(-9,-21,18,5);g.fillRect(-7,17,14,4);
+  const gr=g.createRadialGradient(0,-2,2,0,0,20);gr.addColorStop(0,'#fff1b8');gr.addColorStop(.5,'#ffa245');gr.addColorStop(1,'#d8432c');
+  g.fillStyle=gr;g.beginPath();g.ellipse(0,0,17,18,0,0,TAU);g.fill();
+  g.strokeStyle='rgba(120,30,20,.45)';g.lineWidth=1.2;
+  [-9,0,9].forEach(rx=>{g.beginPath();g.ellipse(0,0,Math.abs(rx)||.1,18,0,0,TAU);g.stroke()});
+  g.strokeStyle='#e8553a';g.beginPath();g.moveTo(0,21);g.lineTo(0,30);g.stroke();
+  g.restore();
+}
+
+function drawJar(){
+  const {x,y,w,h}=JAR,n=trail.length;
+  const near=Math.max(0,1-Math.hypot(P.x-x,P.y-y)/260);
+  g.globalAlpha=.25+jarGlow*.6+(n?near*.4:0);g.drawImage(bigGlow,x-110,y-110,220,220);g.globalAlpha=1;
+  g.fillStyle='rgba(180,220,255,.16)';g.strokeStyle='rgba(220,240,255,.7)';g.lineWidth=2.5;
+  g.beginPath();g.roundRect(x-w/2,y-h/2+12,w,h-12,[10,10,18,18]);g.fill();g.stroke();
+  g.fillStyle='#7a5536';g.fillRect(x-w/2+6,y-h/2,w-12,13);
+  g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x-w/2+9,y-h/2+20,5,h-34);
+  // banked fireflies drifting inside
+  const shown=Math.min(14,Math.floor(score/15));
+  for(let i=0;i<shown;i++){const t=performance.now()/1000+i*1.7;fly({x:x+Math.sin(t*.9+i)*w*.32,y:y+10+Math.cos(t*.7+i*2)*h*.25,ph:t+i},.7)}
+  g.fillStyle='#f4ead2';g.font='600 14px Fredoka,sans-serif';g.textAlign='center';
+  g.fillText(n?'Bring them home':'Home',x,y+h/2+16);
+}
+
+function draw(){
+  g.setTransform(k,0,0,k,0,0);
+  if(shake){g.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake)}
+  if(bg)g.drawImage(bg,0,0,W,H);
+  drawJar();
+  g.globalCompositeOperation='lighter';
+  flies.forEach(f=>fly(f,f.free?.5:1));
+  g.globalCompositeOperation='source-over';
+  if(trail.length){
+    g.strokeStyle='rgba(230,255,140,.28)';g.lineWidth=2;g.beginPath();g.moveTo(P.x,P.y+14);trail.forEach(f=>g.lineTo(f.x,f.y));g.stroke();
+  }
+  g.globalCompositeOperation='lighter';
+  trail.forEach(f=>fly(f,1));
+  parts.forEach(p=>{g.globalAlpha=Math.max(0,p.t);g.fillStyle=p.col;g.fillRect(p.x-1.5,p.y-1.5,3,3)});
+  g.globalAlpha=1;g.globalCompositeOperation='source-over';
+  owls.forEach(drawOwl);
+  warn.forEach(w=>{
+    g.globalAlpha=.5+.5*Math.sin(w.t*30);g.fillStyle='#ffcf3d';
+    g.beginPath();const s=w.x<W/2?1:-1;g.moveTo(w.x-s*6,w.y-12);g.lineTo(w.x+s*8,w.y);g.lineTo(w.x-s*6,w.y+12);g.fill();g.globalAlpha=1;
+  });
+  drawLantern();
+  g.textAlign='center';g.font='600 22px Fredoka,sans-serif';
+  pops.forEach(p=>{g.globalAlpha=Math.min(1,p.t);g.fillStyle=p.txt[0]==='-'?'#ff8a5c':'#ffe27a';g.fillText(p.txt,p.x,p.y)});
+  g.globalAlpha=1;
+}
+
+/* ---------- loop & UI ---------- */
+let last=0;
+function loop(t){
+  const dt=Math.min(.05,(t-last)/1000||0);last=t;
+  if(state==='play')update(dt);
+  else if(state==='replay')stepReplay(dt);
+  else{parts.forEach(p=>{p.t-=dt});if(flies)flies.forEach(f=>{f.ph+=dt*3})}
+  if(P)draw();
+  if(state==='replay')drawReplayLabel();
+  requestAnimationFrame(loop);
+}
+
+/* ---------- best-chain replay ---------- */
+function startReplay(){
+  if(!bestReplay||!bestReplay.frames.length)return;
+  state='replay';show(null);
+  flies=[];owls=[];warn=[];parts=[];pops=[];P.inv=0;shake=0;
+  replay={i:0,hold:1.6,done:false};
+}
+function stepReplay(dt){
+  const fr0=bestReplay.frames;
+  replay.i=Math.min(fr0.length-1,replay.i+dt*30);
+  const f=fr0[Math.floor(replay.i)];
+  P.x=f.x;P.y=f.y;P.sway=f.s;
+  trail=f.t.map(([x,y],j)=>({x,y,ph:replay.i/4+j}));
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.t<=0)parts.splice(i,1)}
+  for(let i=pops.length-1;i>=0;i--){pops[i].t-=dt;pops[i].y-=30*dt;if(pops[i].t<=0)pops.splice(i,1)}
+  if(replay.i>=fr0.length-1){
+    if(!replay.done){replay.done=true;trail.forEach(t=>burst(t.x,t.y,3,'#e6ff7a'));trail=[];jarGlow=1;pop(JAR.x,JAR.y-70,'+'+bestReplay.pts);beep(784,.15,'triangle',.07)}
+    replay.hold-=dt;jarGlow=Math.max(0,jarGlow-dt*.8);
+    if(replay.hold<=0){state='over';trail=[];show('over')}
+  }
+}
+function drawReplayLabel(){
+  g.setTransform(k,0,0,k,0,0);
+  g.fillStyle='rgba(7,11,31,.7)';g.beginPath();g.roundRect(W/2-150,16,300,40,20);g.fill();
+  g.fillStyle='#ffb547';g.font='600 20px Fredoka,sans-serif';g.textAlign='center';
+  g.fillText(`Replay: best chain of ${bestReplay.n}`,W/2,43);
+}
+
+/* ---------- sharing ---------- */
+async function share(){
+  const tag=daily?` on Daily night #${DAY_NO}`:'';
+  const text=`I scored ${score} in Firefly Lantern${tag}, with a chain of ${bestChain} ${bestChain===1?'firefly':'fireflies'}. Can you beat it?`+(GAME_URL?` ${GAME_URL}`:'');
+  const note=$('shareNote');
+  try{
+    if(navigator.share){await navigator.share({title:'Firefly Lantern',text});note.textContent='Thanks for sharing!';return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text);note.textContent='Copied. Paste it into any chat or post.'}
+  catch(e){note.textContent=text}
+}
+
+function hud(){
+  $('score').textContent=score;$('chain').textContent=trail?trail.length:0;$('best').textContent=Math.max(best,score);
+  $('lives').innerHTML=[0,1,2].map(i=>`<i class="${i<lives?'':'off'}"></i>`).join('');
+}
+
+function show(id){['start','pause','over'].forEach(o=>$(o).hidden=o!==id)}
+
+function start(d){daily=d===true;reset();state='play';show(null);beep(660,.1,'triangle')}
+function menu(){state='start';dailyText();show('start')}
+function dailyText(){$('dailyNote').textContent=`Daily night #${DAY_NO}: everyone gets the same fireflies and owls today.`+(dailyBest?` Your best today: ${dailyBest}.`:' Compare scores with friends.')}
+function pause(){if(state==='play'){state='pause';show('pause')}}
+function resume(){if(state==='pause'){state='play';show(null);last=performance.now()}}
+function end(){
+  state='over';
+  const nb=score>best;if(nb){best=score;store.set('ffl-best',best)}
+  const nd=daily&&score>dailyBest;if(nd){dailyBest=score;store.set(dayKey,dailyBest)}
+  $('final').textContent=score;
+  $('overTitle').textContent=nb&&score>0?'New best score':nd&&score>0?'New best today':'The lantern went out';
+  $('overNote').textContent=(daily?`Daily night #${DAY_NO}. `:'')+`Longest chain banked: ${bestChain}`;
+  $('shareNote').textContent='';
+  $('share').hidden=score<=0;
+  $('replay').hidden=!bestReplay;
+  if(bestReplay)$('replay').textContent=`Watch best chain (${bestReplay.n})`;
+  show('over');hud();
+}
+
+$('play').onclick=()=>start(false);$('daily').onclick=()=>start(true);
+$('again').onclick=()=>start(daily);$('resume').onclick=resume;$('quit').onclick=()=>start(daily);
+$('menu').onclick=menu;$('share').onclick=share;$('replay').onclick=startReplay;
+dailyText();
+
+function aim(e){
+  const r=cv.getBoundingClientRect();
+  P&&(P.tx=(e.clientX-r.left)/r.width*W,P.ty=(e.clientY-r.top)/r.height*H);
+}
+cv.addEventListener('pointermove',aim);
+cv.addEventListener('pointerdown',e=>{aim(e);cv.setPointerCapture?.(e.pointerId)});
+
+addEventListener('keydown',e=>{
+  const key=e.key.length===1?e.key.toLowerCase():e.key;
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)&&state==='play')e.preventDefault();
+  if(key==='p'||key==='Escape'){state==='play'?pause():resume();return}
+  if(key==='m'){muted=!muted;return}
+  if((key==='Enter'||key===' ')&&(state==='start'||state==='over')&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();start(state==='over'&&daily);return}
+  keys[key]=true;
+});
+addEventListener('keyup',e=>{keys[e.key.length===1?e.key.toLowerCase():e.key]=false});
+addEventListener('blur',pause);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+
+/* keep the run across page updates */
+window.claude?.hot?.snapshot?.(()=>({best,run:state==='play'||state==='pause'?{score,lives,time,bestChain}:null}));
+function boot(d){
+  if(d&&d.best)best=Math.max(best,d.best);
+  fit();reset();
+  if(d&&d.run){score=d.run.score;lives=d.run.lives;time=d.run.time;bestChain=d.run.bestChain;state='pause';show('pause');hud()}
+  requestAnimationFrame(loop);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+<script>
+// Offline play once installed as an app
+if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+</script>
+</body>
+</html>
